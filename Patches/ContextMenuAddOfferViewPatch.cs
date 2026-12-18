@@ -1,11 +1,10 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using FastSellInFlea.Utils;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using TMPro;
+using SPTushonka.Reflection.Patching;
 
 namespace FastSellInFlea.Patches
 {
@@ -20,11 +19,12 @@ namespace FastSellInFlea.Patches
         }
 
         [PatchPostfix]
-        public static void Postfix(string caption, TextMeshProUGUI ____text)
+        public static void Postfix(ContextMenuButton __instance, string __0)
         {
+            var text = __instance._text;
             RagFair ragFair = PlayerHelper.Session?.RagFair;
             var item = FastSellInFleaPlugin.LastCacheItem;
-            if (ragFair != null && ragFair.Available && PlayerHelper.CanQuickSell(item) && ____text != null)
+            if (ragFair != null && ragFair.Available && PlayerHelper.CanQuickSell(item) && text != null)
             {
                 int myOffersCount = ragFair.MyOffersCount;
                 int maxOffersCount = ragFair.MaxOffersCount;
@@ -34,21 +34,21 @@ namespace FastSellInFlea.Patches
                 string clearText = string.Format("ADDOFFER".Localized());
                 FastSellInFleaPlugin.CachedOriginalText = textWithCount;
                 FastSellInFleaPlugin.CachedNewText = clearText;
-                if (caption.Contains(clearText))
+                if (__0?.Contains(clearText) == true)
                 {
-                    var button = ____text;
+                    var button = text;
                     FastSellInFleaPlugin.CachedTextButton = button;
                     FastSellInFleaPlugin.LastCachePrice = 0;
                     FleaUtils.TryGetPrice(item, price =>
                     {
                         if (!button || FastSellInFleaPlugin.CachedTextButton != button ||
-                            FastSellInFleaPlugin.LastCacheItem != item || !PlayerHelper.CanQuickSell(item))
+                            !PlayerHelper.IsSameItem(FastSellInFleaPlugin.LastCacheItem, item) || !PlayerHelper.CanQuickSell(item))
                         {
                             return;
                         }
 
                         FastSellInFleaPlugin.LastCachePrice = price;
-                        if (FastSellInFleaPlugin.IsKeySellModeHold)
+                        if (FastSellInFleaPlugin.IsKeySellModeHold && price > 0)
                         {
                             button.text = $"{clearText} {price}RUB".ToUpper();
                         }

@@ -1,23 +1,21 @@
 ﻿using BepInEx;
-using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using EFT.InventoryLogic;
 using EFT.UI;
 using FastSellInFlea.Models;
 using FastSellInFlea.Patches;
 using FastSellInFlea.Utils;
 using TMPro;
+using UnityEngine;
 
 
 namespace FastSellInFlea
 {
-    [BepInPlugin("katrin0522.FastSellInFlea", "Kat.FastSellInFlea", "1.3.1")]
-    public class FastSellInFleaPlugin : BaseUnityPlugin
+    [BepInPlugin("katrin0522.FastSellInFlea", "Kat.FastSellInFlea", "1.4.0")]
+    [BepInDependency("com.sptushonka.core")]
+    [BepInDependency("com.tyfon.uifixes", BepInDependency.DependencyFlags.SoftDependency)]
+    public class FastSellInFleaPlugin : BasePlugin
     {
-        private SettingsModel _settings;
-        private LocalizationModel _localization;
-        
-        public static ManualLogSource logSource;
-        
         public static bool IsKeySellModeHold;
         public static bool IsKeySellPress;
         
@@ -28,26 +26,35 @@ namespace FastSellInFlea
         
         public static TextMeshProUGUI CachedTextButton = null;
         public static SimpleContextMenu MainContextMenu;
-        public static bool IsStashItemHovered;
+        public static Item HoveredItem;
         
-        private void Awake()
+        public override void Load()
         {
-            _settings = SettingsModel.Create(Config);
-            _localization = LocalizationModel.Create();
+            SettingsModel.Create(Config);
+            LocalizationModel.Create();
             
             new CatchAddOfferClickPatch().Enable();
-            new CatchIDItemPatch().Enable();
             new ContextMenuAddOfferViewPatch().Enable();
             new ContextMenuClosePatch().Enable();
             new CatchMainMenuOpenPatch().Enable();
             new GridItemOnPointerEnterPatch().Enable();
             new GridItemOnPointerExitPatch().Enable();
             
-            logSource = Logger;
-            logSource.LogInfo("FastSellInFlea successful loaded!");
+            AddComponent<FastSellInput>();
+            Log.LogInfo("FastSellInFlea loaded.");
+        }
+
+        internal static void ClearContextMenu()
+        {
+            CachedTextButton = null;
+            CachedOriginalText = "";
+            CachedNewText = "";
+            LastCacheItem = null;
+            LastCachePrice = 0;
+            MainContextMenu = null;
         }
         
-        private void Update()
+        internal static void UpdateInput()
         {
             IsKeySellModeHold = SettingsModel.Instance.KeyBind.Value.IsPressed();
             IsKeySellPress = SettingsModel.Instance.KeyBindHover.Value.IsDown();
@@ -57,7 +64,7 @@ namespace FastSellInFlea
             {
                 if (PlayerHelper.FleaIsAvailable())
                 {
-                    if (IsKeySellModeHold && !string.IsNullOrEmpty(CachedNewText))
+                    if (IsKeySellModeHold && LastCachePrice > 0)
                     {
                         CachedTextButton.text = $"{CachedNewText} {LastCachePrice}RUB".ToUpper();
                     }
@@ -69,37 +76,31 @@ namespace FastSellInFlea
             }
 
             //Add offer when hover on item
-            if (IsStashItemHovered && PlayerHelper.FleaIsAvailable())
+            if (IsKeySellPress && HoveredItem != null && MainContextMenu == null && PlayerHelper.FleaIsAvailable())
             {
-                if (IsKeySellPress)
+                var item = HoveredItem;
+                if (PlayerHelper.Session?.Profile?.Examined(item) == true &&
+                    !PlayerHelper.HasRaidStarted() && PlayerHelper.CanBeSelectedAtRagfair(item))
                 {
-                    var item = LastCacheItem;
-                    if (item != null && PlayerHelper.Session?.Profile?.Examined(item) == true &&
-                        !PlayerHelper.HasRaidStarted() && PlayerHelper.CanBeSelectedAtRagfair(item))
+                    FleaUtils.TryGetPrice(item, price =>
                     {
-                        FleaUtils.TryGetPrice(item, price =>
+                        if (price > 0 && MainContextMenu == null && PlayerHelper.IsSameItem(HoveredItem, item) &&
+                            !PlayerHelper.HasRaidStarted() && PlayerHelper.CanBeSelectedAtRagfair(item))
                         {
-                            if (price <= 0 || !IsStashItemHovered || LastCacheItem != item ||
-                                !PlayerHelper.CanBeSelectedAtRagfair(item))
-                            {
-                                return;
-                            }
-
-                            LastCachePrice = price;
-                            FleaUtils.TryAddOfferToFlea(item, price, _ =>
-                            {
-                                CachedTextButton = null;
-                                CachedOriginalText = "";
-                                CachedNewText = "";
-                                LastCacheItem = null;
-                                LastCachePrice = 0.0;
-                            });
-                        });
-                    }
+                            FleaUtils.TryAddOfferToFlea(item, price);
+                        }
+                    });
                 }
             }
         }
         
+    }
+
+    public sealed class FastSellInput : MonoBehaviour
+    {
+        public FastSellInput(System.IntPtr pointer) : base(pointer) { }
+
+        private void Update() => FastSellInFleaPlugin.UpdateInput();
     }
 
     /// <summary>

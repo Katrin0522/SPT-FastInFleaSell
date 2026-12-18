@@ -1,11 +1,10 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Linq;
-using EFT.Communications;
+using EFT.InventoryLogic;
 using EFT.UI;
-using FastSellInFlea.Models;
 using FastSellInFlea.Utils;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UIFixesInterop;
 
 namespace FastSellInFlea.Patches
@@ -19,24 +18,18 @@ namespace FastSellInFlea.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(BaseItemContextInteractions), nameof(BaseItemContextInteractions.AddOffer));
+            return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.ShowAddOfferWindow), new[] { typeof(Item) });
         }
 
         [PatchPrefix]
-        static bool Prefix()
+        static bool Prefix(Item __0)
         {
             if (FastSellInFleaPlugin.IsKeySellModeHold)
             {
-                if (!PlayerHelper.CanQuickSell(FastSellInFleaPlugin.LastCacheItem))
+                var item = __0;
+                if (!PlayerHelper.IsSameItem(FastSellInFleaPlugin.LastCacheItem, item) ||
+                    !PlayerHelper.CanBeSelectedAtRagfair(item))
                 {
-                    return true;
-                }
-
-                if (FastSellInFleaPlugin.LastCacheItem == null)
-                {
-                    FastSellInFleaPlugin.logSource.LogError($"LastCacheItem is NUll? -> {FastSellInFleaPlugin.LastCacheItem == null}\nLastCachePrice is NUll? -> {FastSellInFleaPlugin.LastCachePrice <= 0}\nMainContextMenu is NUll? -> {FastSellInFleaPlugin.MainContextMenu == null}");
-                    NotificationManager.DisplayWarningNotification(LocalizationModel.Instance.GetLocaleText(TypeText.ErrorAddOffer),
-                        ENotificationDurationType.Long);
                     return true;
                 }
 
@@ -68,23 +61,18 @@ namespace FastSellInFlea.Patches
                                     !itemGrouped.All(PlayerHelper.CanBeSelectedAtRagfair))
                                     return;
                                 
-                                FastSellInFleaPlugin.LastCachePrice = price;
                                 offersAdded++;
                                 FleaUtils.TryAddOfferToFlea(itemGrouped, price);
                             });
                         }
                     }
                     
-                    FastSellInFleaPlugin.CachedTextButton = null;
-                    FastSellInFleaPlugin.CachedOriginalText = "";
-                    FastSellInFleaPlugin.CachedNewText = "";
-                    FastSellInFleaPlugin.LastCacheItem = null;
-                    FastSellInFleaPlugin.LastCachePrice = 0.0;
+                    FastSellInFleaPlugin.ClearContextMenu();
                     return false;
                 }
                 
                 
-                FleaUtils.TryAddOfferToFlea(FastSellInFleaPlugin.LastCacheItem,
+                FleaUtils.TryAddOfferToFlea(item,
                     FastSellInFleaPlugin.LastCachePrice);
                 return false;
             }

@@ -1,7 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace FastSellInFlea.Patches
 {
@@ -21,13 +21,7 @@ namespace FastSellInFlea.Patches
         {
             if (__instance == FastSellInFleaPlugin.MainContextMenu)
             {
-                FastSellInFleaPlugin.CachedTextButton = null;
-                FastSellInFleaPlugin.CachedOriginalText = "";
-                FastSellInFleaPlugin.CachedNewText = "";
-                FastSellInFleaPlugin.LastCacheItem = null;
-                FastSellInFleaPlugin.LastCachePrice = 0.0;
-                FastSellInFleaPlugin.IsStashItemHovered = false;
-                FastSellInFleaPlugin.MainContextMenu = null;
+                FastSellInFleaPlugin.ClearContextMenu();
             }
         }
     }

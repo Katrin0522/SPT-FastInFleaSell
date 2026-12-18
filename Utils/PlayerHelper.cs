@@ -1,11 +1,9 @@
-﻿using Comfort.Common;
-using System;
+using Comfort.Common;
 using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
-using EFT.UI.Ragfair;
 using EFT.UI.Screens;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Utils;
 using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -14,7 +12,7 @@ namespace FastSellInFlea.Utils;
 
 public static class PlayerHelper
 {
-    public static IEftSession Session => ClientAppUtils.GetMainApp().GetClientBackEndSession();
+    public static IEftSession Session => ClientAppUtils.GetMainApp()?.GetClientBackEndSession();
     
     public static bool HasRaidStarted()
     {			
@@ -40,7 +38,7 @@ public static class PlayerHelper
 
     public static bool CanBeSelectedAtRagfair(Item item)
     {
-        if (!CanQuickSell(item) || !(item.Owner is ItemController itemController))
+        if (!CanQuickSell(item) || item.Owner?.TryCast<ItemController>() is not { } itemController)
             return false;
 
         var ragFair = Session?.RagFair;
@@ -51,7 +49,7 @@ public static class PlayerHelper
         if (item.PinLockState != EItemPinLockState.Free)
             return false;
 
-        return RagFair.CanBeSelectedAtRagfair(item, itemController, out _);
+        return ragFair.CanBeSelectedAtRagfair(item, itemController, out _);
     }
 
     public static bool CanQuickSell(Item item)
@@ -61,8 +59,11 @@ public static class PlayerHelper
 
         var inventory = Session?.Profile?.Inventory;
         return inventory != null && inventory.GetPlayerItems(EPlayerItems.All)
-            .Any(playerItem => ReferenceEquals(playerItem, item));
+            .Any(playerItem => playerItem != null && playerItem.Pointer == item.Pointer);
     }
+
+    public static bool IsSameItem(Item first, Item second) =>
+        first != null && second != null && first.Pointer == second.Pointer;
 
     public static bool IsTextInputFocused()
     {

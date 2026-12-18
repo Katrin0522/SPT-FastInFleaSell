@@ -1,7 +1,8 @@
-﻿using System.Reflection;
+using System.Reflection;
+using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace FastSellInFlea.Patches
 {
@@ -15,14 +16,12 @@ namespace FastSellInFlea.Patches
             return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.ShowContextMenu));
         }
 
-        [PatchPostfix]
-        public static void Postfix(ItemUiContext __instance)
+        [PatchPrefix]
+        public static void Prefix(ItemUiContext __instance, ItemContext __0)
         {
-            var context = __instance.ContextMenu;
-            if (context != null)
-            {
-                FastSellInFleaPlugin.MainContextMenu = context;
-            }
+            FastSellInFleaPlugin.ClearContextMenu();
+            FastSellInFleaPlugin.MainContextMenu = __instance.ContextMenu;
+            FastSellInFleaPlugin.LastCacheItem = __0?.Item;
         }
     }
 }

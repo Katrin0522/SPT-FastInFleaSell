@@ -1,6 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT.UI.DragAndDrop;
-using SPT.Reflection.Patching;
+using FastSellInFlea.Utils;
+using SPTushonka.Reflection.Patching;
 
 namespace FastSellInFlea.Patches
 {
@@ -11,11 +12,7 @@ namespace FastSellInFlea.Patches
         [PatchPrefix]
         static void Prefix(GridItemView __instance)
         {
-            if (__instance.Item != null)
-            {
-                FastSellInFleaPlugin.LastCacheItem = __instance.Item;
-                FastSellInFleaPlugin.IsStashItemHovered = true;
-            }
+            FastSellInFleaPlugin.HoveredItem = __instance.Item;
         }
     }
     
@@ -26,11 +23,8 @@ namespace FastSellInFlea.Patches
         [PatchPrefix]
         static void Prefix(GridItemView __instance)
         {
-            if (FastSellInFleaPlugin.MainContextMenu == null)
-            {
-                FastSellInFleaPlugin.IsStashItemHovered = false;
-                FastSellInFleaPlugin.LastCacheItem = null;
-            }
+            if (PlayerHelper.IsSameItem(FastSellInFleaPlugin.HoveredItem, __instance.Item))
+                FastSellInFleaPlugin.HoveredItem = null;
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using BepInEx.Configuration;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 using UnityEngine;
 
 namespace FastSellInFlea.Models

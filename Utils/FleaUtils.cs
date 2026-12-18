@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using EFT;
@@ -6,8 +6,8 @@ using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.Trading;
 using FastSellInFlea.Models;
-using Newtonsoft.Json;
-using SPT.Common.Http;
+using System.Text.Json;
+using SPTushonka.Common.Http;
 using UnityEngine;
 
 namespace FastSellInFlea.Utils
@@ -30,22 +30,22 @@ namespace FastSellInFlea.Utils
 
             var listItems = items.ToList();
             
-            if (listItems.Count == 0 || !(listItems[0].Owner is ItemController itemController) ||
-                listItems.Any(item => !ReferenceEquals(item.Owner, itemController)))
+            if (listItems.Count == 0 || listItems[0]?.Owner?.TryCast<ItemController>() is not { } itemController ||
+                listItems.Any(item => item?.Owner?.Pointer != itemController.Pointer || item.Parent == null))
             {
                 return;
             }
 
             foreach (var item in listItems)
             {
-                RequestHandler.PutJson("/client/ragfair/offerfees", new
+                RequestHandler.PutJson("/client/ragfair/offerfees", JsonSerializer.Serialize(new
                 {
-                    id = item.Id,
-                    tpl = item.TemplateId,
-                    count = listItems.Count(),
+                    id = item.Id.ToString(),
+                    tpl = item.TemplateId.ToString(),
+                    count = listItems.Count,
                     fee = Mathf.CeilToInt((float)PriceCalculator.CalculateTaxPrice(item, item.StackObjectsCount, adjustedPrice, true))
                 
-                }.ToJson());
+                }));
             }
             
             var allIds = listItems
@@ -57,8 +57,9 @@ namespace FastSellInFlea.Utils
             callbackProcessor.ItemController = itemController;
             foreach (Item item in listItems)
             {
-                item.Parent.RaiseRemoveEvent(item, CommandStatus.Begin, itemController);
-                callbackProcessor.OfferItemDict.Add(item, item.Parent);
+                var address = item.Parent;
+                callbackProcessor.OfferItemDict.Add(item, address);
+                address.RaiseRemoveEvent(item, CommandStatus.Begin, itemController);
             }
             BarterTemplate[] gs = [dataOffer];
             PlayerHelper.Session.RagFair.AddOffer(false, allIds, gs, callbackProcessor.ProcessCallback);
@@ -75,49 +76,6 @@ namespace FastSellInFlea.Utils
             TryAddOfferToFlea(new[] { item }, adjustedPrice);
         }
 
-        /// <summary>
-        /// Trying to add offer to flea with Item and Adjusted price. With callback
-        /// </summary>
-        /// <param name="item"></param>
-        /// <param name="adjustedPrice"></param>
-        /// <param name="callback"></param>
-        public static void TryAddOfferToFlea(Item item, double adjustedPrice, Action<bool> callback)
-        {
-            if (item == null || !(item.Owner is ItemController itemController))
-            {
-                callback(false);
-                return;
-            }
-
-            //Used some code from LootValue repository
-            var dataOffer = new BarterTemplate()
-            {
-                count = adjustedPrice,
-                _tpl = "5449016a4bdc2d6f028b456f"
-            };
-
-            RequestHandler.PutJson("/client/ragfair/offerfees", new
-            {
-                id = item.Id,
-                tpl = item.TemplateId,
-                count = 1,
-                fee = Mathf.CeilToInt((float)PriceCalculator.CalculateTaxPrice(item, item.StackObjectsCount, adjustedPrice, true))
-            
-            }.ToJson());
-            
-            var callbackProcessor = new FleaCallbackProcessor();
-            
-            callbackProcessor.ItemController = itemController;
-
-            item.Parent.RaiseRemoveEvent(item, CommandStatus.Begin, itemController);
-            callbackProcessor.OfferItemDict.Add(item, item.Parent);
-            
-            BarterTemplate[] gs = [dataOffer];
-            PlayerHelper.Session.RagFair.AddOffer(false, new string[1] { item.Id }, gs, callbackProcessor.ProcessCallback);
-            NotificationManager.DisplayMessageNotification(LocalizationModel.Instance.GetLocaleText(TypeText.AddOffer, dataOffer.count), ENotificationDurationType.Default, ENotificationIconType.EntryPoint);
-            callback(true);
-        }
-    
         /// <summary>
         /// Get price with preset from config model 
         /// </summary>
