@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Comfort.Common;
 using EFT.Settings;
+using FastSellInFlea.Utils;
 
 namespace FastSellInFlea.Models
 {
@@ -11,23 +12,23 @@ namespace FastSellInFlea.Models
     {
         private Dictionary<string, string> LocalizationAddOffer = new Dictionary<string, string>
         {
-            { "ch", "已添加报价，金额 {0}RUB" },
-            { "cz", "Nabídka přidána za {0}RUB" },
-            { "en", "Offer added for {0}RUB" },
-            { "fr", "Offre ajoutée pour {0}RUB" },
-            { "ge", "Angebot hinzugefügt für {0}RUB" },
-            { "hu", "Ajánlat hozzáadva {0}RUB értékben" },
-            { "it", "Offerta aggiunta per {0}RUB" },
-            { "jp", "{0}RUB でオファーが追加されました" },
-            { "kr", "{0}RUB로 오퍼가 추가되었습니다" },
-            { "pl", "Dodano ofertę za {0}RUB" },
-            { "po", "Oferta adicionada por {0}RUB" },
-            { "sk", "Ponuka pridaná za {0}RUB" },
-            { "es", "Oferta añadida por {0}RUB" },
-            { "es-mx", "Oferta añadida por {0}RUB" },
-            { "tu", "{0}RUB karşılığında teklif eklendi" },
-            { "ru", "Добавлен лот за {0}RUB" },
-            { "ro", "Ofertă adăugată pentru {0}RUB" }
+            { "ch", "已添加报价，金额 {0}" },
+            { "cz", "Nabídka přidána za {0}" },
+            { "en", "Offer added for {0}" },
+            { "fr", "Offre ajoutée pour {0}" },
+            { "ge", "Angebot hinzugefügt für {0}" },
+            { "hu", "Ajánlat hozzáadva {0} értékben" },
+            { "it", "Offerta aggiunta per {0}" },
+            { "jp", "{0} でオファーが追加されました" },
+            { "kr", "{0}로 오퍼가 추가되었습니다" },
+            { "pl", "Dodano ofertę za {0}" },
+            { "po", "Oferta adicionada por {0}" },
+            { "sk", "Ponuka pridaná za {0}" },
+            { "es", "Oferta añadida por {0}" },
+            { "es-mx", "Oferta añadida por {0}" },
+            { "tu", "{0} karşılığında teklif eklendi" },
+            { "ru", "Добавлен лот за {0}" },
+            { "ro", "Ofertă adăugată pentru {0}" }
         };
         
         private Dictionary<string, string> LocalizationErrorAddOffer = new Dictionary<string, string>
@@ -80,9 +81,9 @@ namespace FastSellInFlea.Models
             {
                 if (LocalizationAddOffer.TryGetValue(CurrentLanguage(), out var addOfferLocale))
                 {
-                    return string.Format(addOfferLocale, price);
+                    return string.Format(addOfferLocale, FleaUtils.FormatPrice(price));
                 }
-                return string.Format(LocalizationAddOffer["en"], price); // fallback to English
+                return string.Format(LocalizationAddOffer["en"], FleaUtils.FormatPrice(price)); // fallback to English
             }
             else if(type == TypeText.ErrorAddOffer)
             {

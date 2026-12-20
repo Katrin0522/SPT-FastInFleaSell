@@ -50,7 +50,7 @@ namespace FastSellInFlea.Patches
                         FastSellInFleaPlugin.LastCachePrice = price;
                         if (FastSellInFleaPlugin.IsKeySellModeHold && price > 0)
                         {
-                            button.text = $"{clearText} {price}RUB".ToUpper();
+                            button.text = $"{clearText} {FleaUtils.FormatPrice(price)}".ToUpper();
                         }
                         else
                         {

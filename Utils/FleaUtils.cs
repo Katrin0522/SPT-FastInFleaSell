@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using EFT;
 using EFT.Communications;
@@ -14,6 +15,11 @@ namespace FastSellInFlea.Utils
 {
     public static class FleaUtils
     {
+        public static string FormatPrice(double price)
+        {
+            return price.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ') + " RUB";
+        }
+
         /// <summary>
         /// Trying to add offer to flea with Item and Adjusted price
         /// </summary>

@@ -66,7 +66,7 @@ namespace FastSellInFlea
                 {
                     if (IsKeySellModeHold && LastCachePrice > 0)
                     {
-                        CachedTextButton.text = $"{CachedNewText} {LastCachePrice}RUB".ToUpper();
+                        CachedTextButton.text = $"{CachedNewText} {FleaUtils.FormatPrice(LastCachePrice)}".ToUpper();
                     }
                     else
                     {
